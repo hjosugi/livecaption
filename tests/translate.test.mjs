@@ -71,3 +71,18 @@ test('browser translator rejects unavailable pairs', async () => {
     /unavailable/,
   );
 });
+
+test('azure translator uses the local proxy path', async () => {
+  const calls = [];
+  const translator = translate.makeAzureTranslator(
+    'http://127.0.0.1:8765/',
+    'ja',
+    async (url, init) => {
+      calls.push({ url, init });
+      return { ok: true, json: async () => ({ translation: 'こんにちは' }) };
+    },
+  );
+  assert.equal(await translator.translate('hello'), 'こんにちは');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8765/translate/azure');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { text: 'hello', target: 'ja' });
+});

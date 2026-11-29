@@ -19,6 +19,16 @@ class Settings:
     ollama_model: str = field(
         default_factory=lambda: _env("OLLAMA_MODEL", "qwen2.5:3b-instruct")
     )
+    azure_key: str = field(default_factory=lambda: _env("AZURE_TRANSLATOR_KEY", ""))
+    azure_region: str = field(
+        default_factory=lambda: _env("AZURE_TRANSLATOR_REGION", "")
+    )
+    azure_endpoint: str = field(
+        default_factory=lambda: _env(
+            "AZURE_TRANSLATOR_ENDPOINT",
+            "https://api.cognitive.microsofttranslator.com",
+        )
+    )
     sample_rate: int = 16000
     silence_rms: float = 0.005
     silence_seconds: float = 0.6

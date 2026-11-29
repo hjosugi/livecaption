@@ -11,12 +11,12 @@ LiveCaptionは、Chrome拡張機能と任意のローカルバックエンドで
 | `extension/overlay.js` | タブに注入する字幕オーバーレイ。Shadow DOM、ドラッグ、フルスクリーン対応 |
 | `extension/format.js` | TXT / SRT / Markdown、時刻、用語リストの純粋関数 |
 | `extension/settings.js` | 設定の既定値・正規化・WebSocket URL・言語コード変換 |
-| `extension/translate.js` | Chrome Translator APIとバックエンド翻訳のアダプター |
+| `extension/translate.js` | Chrome Translator API、Ollama、Azureのアダプター |
 | `extension/pcm-worklet.js` | タブ音声を16kHz PCM16に変換するAudioWorklet |
-| `backend/app.py` | `/health`、`/translate`、`/ws`（Whisper） |
+| `backend/app.py` | `/health`、`/translate`（Ollama）、`/translate/azure`、`/ws`（Whisper） |
 | `backend/audio.py` | PCM変換と区間検出（partial / final） |
 | `backend/asr.py` | faster-whisperの遅延ロード |
-| `backend/translate.py` | Ollama翻訳 |
+| `backend/translate.py` | Ollama翻訳とAzure Translator |
 
 ## ブラウザ認識（既定）
 

@@ -1,13 +1,13 @@
 # LiveCaption
 
-Chromeのタブ音声に、リアルタイムの字幕と翻訳を重ねる拡張機能です。音声認識はブラウザ内蔵のSODA（Web Speech API）を既定にし、必要ならローカルのWhisperバックエンドに切り替えられます。翻訳はChromeのTranslator APIか、ローカルのOllamaを使います。
+Chromeのタブ音声に、リアルタイムの字幕と翻訳を重ねる拡張機能です。音声認識はブラウザ内蔵のSODA（Web Speech API）を既定にし、必要ならローカルのWhisperバックエンドに切り替えられます。翻訳はChromeのTranslator API、ローカルのOllama、任意のAzure / Bingを使います。
 
 - タブ音声の字幕（Chrome 139以降）
 - 原文＋翻訳の2言語表示
 - 動画の上にドラッグ可能な字幕オーバーレイ（フルスクリーン対応）
 - TXT / SRT / Markdownで保存、前回セッションの自動保存
 - 認識: ブラウザ内蔵SODA / ローカルWhisper（任意）
-- 翻訳: Chrome Translator API / Ollama / なし
+- 翻訳: Chrome Translator API / Ollama / Azure・Bing（任意） / なし
 - 「端末内のみ」をオフにした場合だけ、ブラウザのクラウド認識を使う
 
 ## 構成
@@ -21,6 +21,7 @@ flowchart LR
     WS --> Text
     Text -->|Translator API| T1[Chrome翻訳]
     Text -->|POST /translate| T2[Ollama]
+    Text -->|POST /translate/azure| T3[Azure / Bing]
     Text --> History[履歴・保存]
     T1 --> Overlay[動画上のオーバーレイ]
     T2 --> Overlay
@@ -38,7 +39,7 @@ SODA（Speech On-Device API）はChromeのLive Captionと同じ端末内エン�
 | Microsoft Edge 116以降 | 不可（SODA非搭載） | 可 | Ollama（Translator APIは環境依存） |
 | Chromium / Brave | 不可または無効 | 可 | Ollama |
 
-Edgeは`edge://extensions`で`extension/`を読み込めます。SODAがないため、初回起動時にバックエンド認識へ自動で切り替わります。Bing Translator / Azure Translatorはクラウド送信になるため既定では入れていません。任意プロバイダーとして追加できます。詳しくは[対応ブラウザ](docs/browsers.md)。
+Edgeは`edge://extensions`で`extension/`を読み込めます。SODAがないため、初回起動時にバックエンド認識へ自動で切り替わります。Bing Translator / Azure Translatorは、APIキーをローカルバックエンドに置く任意プロバイダーとして実装しています。音声は送らず、字幕テキストだけを送ります。詳しくは[対応ブラウザ](docs/browsers.md)。
 
 ## 必要環境
 
@@ -70,6 +71,19 @@ make backend
 
 拡張機能の「翻訳」を`Ollama`にし、バックエンドURLが`http://127.0.0.1:8765`であることを確認してください。翻訳は`POST /translate`で行います。
 
+## Azure / Bingで翻訳する
+
+APIキーは拡張機能に置かず、ローカルバックエンドの環境変数で渡します。音声は送らず、字幕テキストだけをAzure Translatorへ送ります。
+
+```bash
+export AZURE_TRANSLATOR_KEY=...
+export AZURE_TRANSLATOR_REGION=japaneast
+nix develop
+make backend
+```
+
+拡張機能の「翻訳」を`Azure / Bing`にします。キーが未設定なら`/health`の`azure`が`false`になり、翻訳時に503が返ります。
+
 ## ローカルWhisperで認識する
 
 ```bash
@@ -86,6 +100,9 @@ make backend
 | `LIVECAPTION_COMPUTE` | `int8` | `int8`、`float16`、`float32` |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | OllamaのURL |
 | `OLLAMA_MODEL` | `qwen2.5:3b-instruct` | 翻訳モデル |
+| `AZURE_TRANSLATOR_KEY` | 空 | Azure Translatorのキー。設定するとAzure翻訳が有効になる |
+| `AZURE_TRANSLATOR_REGION` | 空 | Azureのリージョン（例: `japaneast`） |
+| `AZURE_TRANSLATOR_ENDPOINT` | `https://api.cognitive.microsofttranslator.com` | Azure Translatorのエンドポイント |
 
 バックエンドは`127.0.0.1:8765`だけで待ち受けます。LANに公開する場合は、認証と`host_permissions`の追加を先に設計してください。
 
@@ -95,7 +112,7 @@ make backend
 | --- | --- |
 | 認識 | ブラウザ（SODA） / バックエンド（Whisper） |
 | 言語 | 話されている言語 |
-| 翻訳 | ブラウザ（Translator API） / Ollama / なし |
+| 翻訳 | ブラウザ（Translator API） / Ollama / Azure・Bing / なし |
 | 翻訳先 | 翻訳する言語。`なし`なら翻訳しない |
 | 二言語 | 原文と翻訳を両方表示する |
 | 動画の上 | タブに字幕オーバーレイを出す |

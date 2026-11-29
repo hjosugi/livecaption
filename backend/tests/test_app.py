@@ -78,3 +78,31 @@ class AppTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AzureAppTest(unittest.TestCase):
+    def test_azure_translate(self):
+        settings = Settings(azure_key="secret")
+        app = create_app(
+            transcriber=NullTranscriber(""),
+            translator=NoopTranslator(),
+            azure_translator=FakeTranslator(),
+            settings=settings,
+        )
+        response = TestClient(app).post(
+            "/translate/azure", json={"text": "hello", "target": "ja"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["translation"], "[ja] hello")
+
+    def test_azure_requires_key(self):
+        settings = Settings(azure_key="")
+        app = create_app(
+            transcriber=NullTranscriber(""),
+            translator=NoopTranslator(),
+            settings=settings,
+        )
+        response = TestClient(app).post(
+            "/translate/azure", json={"text": "hello", "target": "ja"}
+        )
+        self.assertEqual(response.status_code, 503)

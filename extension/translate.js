@@ -12,8 +12,13 @@
     return payload.translation;
   }
 
-  function makeBackendTranslator(baseUrl, target, fetchImpl = globalThis.fetch) {
-    const url = `${String(baseUrl).replace(/\/+$/, '')}/translate`;
+  function makeBackendTranslator(
+    baseUrl,
+    target,
+    fetchImpl = globalThis.fetch,
+    path = '/translate',
+  ) {
+    const url = `${String(baseUrl).replace(/\/+$/, '')}${path}`;
     return {
       async translate(text) {
         const response = await fetchImpl(url, {
@@ -56,5 +61,14 @@
     };
   }
 
-  return { parseTranslateResponse, makeBackendTranslator, makeBrowserTranslator };
+  function makeAzureTranslator(baseUrl, target, fetchImpl = globalThis.fetch) {
+    return makeBackendTranslator(baseUrl, target, fetchImpl, '/translate/azure');
+  }
+
+  return {
+    parseTranslateResponse,
+    makeBackendTranslator,
+    makeAzureTranslator,
+    makeBrowserTranslator,
+  };
 });

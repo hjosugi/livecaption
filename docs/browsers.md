@@ -31,14 +31,20 @@ Edgeでは次のどちらかを使います。
 
 ## Bing / Azure Translator
 
-Bing Translator（Azure AI Translator）はクラウドAPIです。使う場合は次の設計が必要です。
+Bing Translator（Azure AI Translator）は、クラウドの翻訳APIです。本リポジトリでは**任意プロバイダー**として実装しています。
 
-- Azureのリージョンとサブスクリプションキー
-- テキストだけを送る（音声は送らない）と明示する
-- 既定はオフ。設定で明示的に有効化する
-- キーは`chrome.storage.local`に平文で置かず、ローカルのプロキシ経由にする
+- 拡張機能の「翻訳」で`Azure / Bing`を選ぶ
+- キーは`chrome.storage.local`に置かず、ローカルバックエンドの環境変数`AZURE_TRANSLATOR_KEY`で渡す
+- 拡張機能が送るのは字幕テキストだけ。音声はローカルバックエンドから出ない
+- 既定はオフ。`AZURE_TRANSLATOR_KEY`を設定したときだけ有効になる
 
-本リポジトリの既定は、Chrome Translator API（端末内）とOllama（ローカル）です。Bing/Azureを足す場合は、`extension/translate.js`にプロバイダーを追加し、`docs/privacy.md`のデータフロー表を更新します。
+```bash
+export AZURE_TRANSLATOR_KEY=...
+export AZURE_TRANSLATOR_REGION=japaneast
+make backend
+```
+
+拡張機能は`http://127.0.0.1:8765/translate/azure`を呼び、バックエンドがAzureへ転送します。キーが未設定のときは503を返します。
 
 ## Chromium系で共通の制限
 

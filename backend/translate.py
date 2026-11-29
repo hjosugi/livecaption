@@ -4,6 +4,8 @@ from typing import Protocol
 
 import httpx
 
+AZURE_ENDPOINT = "https://api.cognitive.microsofttranslator.com"
+
 LANGUAGE_NAMES = {
     "ja": "Japanese",
     "en": "English",
@@ -33,6 +35,13 @@ def parse_ollama(payload: dict) -> str:
     return text.strip()
 
 
+def parse_azure_response(payload: object) -> str:
+    try:
+        return str(payload[0]["translations"][0]["text"]).strip()  # type: ignore[index]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("invalid Azure Translator response") from exc
+
+
 class Translator(Protocol):
     def translate(self, text: str, target: str) -> str: ...
 
@@ -40,6 +49,41 @@ class Translator(Protocol):
 class NoopTranslator:
     def translate(self, text: str, target: str) -> str:
         return ""
+
+
+class AzureTranslator:
+    def __init__(
+        self,
+        key: str,
+        region: str = "",
+        endpoint: str = AZURE_ENDPOINT,
+        timeout: float = 20.0,
+        post=httpx.post,
+    ) -> None:
+        self.key = key
+        self.region = region
+        self.endpoint = endpoint.rstrip("/")
+        self.timeout = timeout
+        self.post = post
+
+    def translate(self, text: str, target: str) -> str:
+        if not self.key:
+            raise RuntimeError("AZURE_TRANSLATOR_KEY is not set")
+        url = f"{self.endpoint}/translate?api-version=3.0&to={target}"
+        headers = {
+            "Ocp-Apim-Subscription-Key": self.key,
+            "Content-Type": "application/json",
+        }
+        if self.region:
+            headers["Ocp-Apim-Subscription-Region"] = self.region
+        response = self.post(
+            url,
+            headers=headers,
+            json=[{"text": text}],
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return parse_azure_response(response.json())
 
 
 class OllamaTranslator:

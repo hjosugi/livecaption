@@ -65,3 +65,10 @@ NetflixなどDRM保護された動画は、タブ音声が取得できないこ�
 ## 字幕がずれる
 
 ブラウザ認識では、`speechStartTime` / `speechEndTime`が使える場合だけ音声タイムラインに合わせます。使えない場合はページの時計を使うため、SRTの時刻はおおよそになります。
+
+## Azure / Bing翻訳が503または401になる
+
+- `501`ではなく`503`の場合は、バックエンドに`AZURE_TRANSLATOR_KEY`が渡っていません。`export`してから`make backend`をやり直してください。
+- `401`の場合は、キーとリージョンの組み合わせを確認します。`AZURE_TRANSLATOR_REGION`はリソースのリージョン（例: `japaneast`）です。
+- 社内プロキシや独自エンドポイントを使う場合は`AZURE_TRANSLATOR_ENDPOINT`を設定します。
+- `http://127.0.0.1:8765/health`の`azure`が`true`か確認してください。

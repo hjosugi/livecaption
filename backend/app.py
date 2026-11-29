@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from .asr import FasterWhisperTranscriber, Transcriber
 from .audio import Segment, Segmenter
 from .config import Settings
-from .translate import OllamaTranslator, Translator
+from .translate import AzureTranslator, OllamaTranslator, Translator
 
 log = logging.getLogger("livecaption")
 
@@ -29,6 +29,7 @@ def create_app(
     *,
     transcriber: Transcriber | None = None,
     translator: Translator | None = None,
+    azure_translator: Translator | None = None,
     settings: Settings | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
@@ -40,13 +41,28 @@ def create_app(
         allow_headers=["*"],
     )
 
-    state: dict[str, object] = {"transcriber": transcriber, "translator": translator}
+    state: dict[str, object] = {
+        "transcriber": transcriber,
+        "translator": translator,
+        "azure": azure_translator,
+    }
 
     def get_translator() -> Translator:
         instance = state["translator"]
         if instance is None:
             instance = OllamaTranslator(settings.ollama_url, settings.ollama_model)
             state["translator"] = instance
+        return instance  # type: ignore[return-value]
+
+    def get_azure() -> Translator:
+        instance = state["azure"]
+        if instance is None:
+            instance = AzureTranslator(
+                settings.azure_key,
+                settings.azure_region,
+                settings.azure_endpoint,
+            )
+            state["azure"] = instance
         return instance  # type: ignore[return-value]
 
     @app.get("/health")
@@ -56,7 +72,22 @@ def create_app(
             "model": settings.model,
             "ollama": settings.ollama_model,
             "ollamaUrl": settings.ollama_url,
+            "azure": bool(settings.azure_key),
         }
+
+    @app.post("/translate/azure", response_model=TranslateResponse)
+    def translate_azure(request: TranslateRequest) -> TranslateResponse:
+        if not settings.azure_key:
+            raise HTTPException(
+                status_code=503,
+                detail="AZURE_TRANSLATOR_KEY is not set",
+            )
+        try:
+            text = get_azure().translate(request.text, request.target)
+        except Exception as exc:  # noqa: BLE001 - report the upstream failure
+            log.warning("azure translation failed: %s", exc)
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return TranslateResponse(translation=text)
 
     @app.post("/translate", response_model=TranslateResponse)
     def translate(request: TranslateRequest) -> TranslateResponse:

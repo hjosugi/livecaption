@@ -48,3 +48,7 @@ test('speech languages map to translation languages', () => {
   assert.equal(settings.speechToTranslateLang('en-GB'), 'en');
   assert.equal(settings.speechToAsrLang('fr-FR'), 'fr');
 });
+
+test('azure is a valid provider', () => {
+  assert.equal(settings.normalize({ provider: 'azure' }).provider, 'azure');
+});

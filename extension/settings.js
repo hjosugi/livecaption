@@ -37,7 +37,7 @@
   const TARGETS = ['none', 'ja', 'en', 'zh-Hant', 'zh-Hans', 'ko', 'es', 'fr', 'de'];
 
   const ENGINES = ['browser', 'backend'];
-  const PROVIDERS = ['browser', 'backend', 'none'];
+  const PROVIDERS = ['browser', 'backend', 'azure', 'none'];
 
   function pick(value, allowed, fallback) {
     return allowed.includes(value) ? value : fallback;

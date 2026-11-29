@@ -247,6 +247,12 @@ async function createTranslator() {
       return null;
     }
   }
+  if (settings.provider === 'azure') {
+    return LiveCaptionTranslate.makeAzureTranslator(
+      settings.backendUrl,
+      settings.target,
+    );
+  }
   return LiveCaptionTranslate.makeBackendTranslator(settings.backendUrl, settings.target);
 }
 
