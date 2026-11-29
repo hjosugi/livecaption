@@ -153,6 +153,16 @@ async function saveSettings() {
   }
 }
 
+function browserSpeechSupported() {
+  if (!SR) return false;
+  try {
+    const recognition = new SR();
+    return 'processLocally' in recognition && typeof SR.install === 'function';
+  } catch {
+    return false;
+  }
+}
+
 function ensureLanguagePack(installPromise) {
   setStatus('言語パックを確認しています。初回はダウンロードに時間がかかります...');
   return installPromise.then(
@@ -351,7 +361,12 @@ async function onStartClick() {
   try {
     if (!Number.isInteger(targetTabId)) throw new Error('対象のタブがわかりません。');
     if (settings.engine === 'browser') {
-      if (!SR) throw new Error('このChromeはWeb Speech APIに対応していません。');
+      if (!SR) throw new Error('このブラウザはWeb Speech APIに対応していません。');
+      if (!browserSpeechSupported()) {
+        throw new Error(
+          'このブラウザは端末内SODAに対応していません。認識を「バックエンド（Whisper）」にしてください。',
+        );
+      }
       if (settings.onDevice && !installPromise) {
         throw new Error('端末内の音声認識にはChrome 139以降が必要です。');
       }
@@ -729,6 +744,16 @@ async function init() {
   }
 
   applySettingsToUi();
+
+  if (!browserSpeechSupported() && settings.engine === 'browser') {
+    settings.engine = 'backend';
+    ui.engine.value = 'backend';
+    showNote(
+      'このブラウザはChromeの端末内SODAに対応していません。バックエンド認識に切り替えました。READMEの手順で `make backend` を起動してください。',
+    );
+    saveSettings();
+  }
+
   updateButtons();
 
   if (Number.isInteger(targetTabId)) {

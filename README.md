@@ -29,15 +29,24 @@ flowchart LR
 
 SODA（Speech On-Device API）はChromeのLive Captionと同じ端末内エンジンです。`libsoda`は非公開でAPIキーとスタック検証があり、外部から直接は使えません。拡張機能からは、Chrome 139以降の`SpeechRecognition.start(track)`と`processLocally = true`で公式に利用します。詳細は[Chrome Live CaptionとSODA](docs/chrome-live-caption.md)。
 
+## 対応ブラウザ
+
+| ブラウザ | ブラウザ認識（SODA） | バックエンド認識 | 翻訳 |
+| --- | --- | --- | --- |
+| Google Chrome 139以降 | 可 | 可 | Translator API / Ollama |
+| Google Chrome 116〜138 | 不可 | 可 | Ollama（Translator APIは138以降） |
+| Microsoft Edge 116以降 | 不可（SODA非搭載） | 可 | Ollama（Translator APIは環境依存） |
+| Chromium / Brave | 不可または無効 | 可 | Ollama |
+
+Edgeは`edge://extensions`で`extension/`を読み込めます。SODAがないため、初回起動時にバックエンド認識へ自動で切り替わります。Bing Translator / Azure Translatorはクラウド送信になるため既定では入れていません。任意プロバイダーとして追加できます。詳しくは[対応ブラウザ](docs/browsers.md)。
+
 ## 必要環境
 
-- Google Chrome 139以降（デスクトップ）
-- バックエンドを使う場合: Python 3.12以降
-- Ollama翻訳を使う場合: [Ollama](https://ollama.com) とモデル
+- ブラウザ認識: Google Chrome 139以降（デスクトップ）
+- バックエンド認識: Python 3.12以降（Chromium 116以降のブラウザで利用可）
+- Ollama翻訳: [Ollama](https://ollama.com) とモデル
 
-ChromiumやBraveなど、Googleの音声コンポーネントを含まないビルドでは、ブラウザ内蔵認識が動かないことがあります。その場合はバックエンド認識を使ってください。
-
-## すぐ試す（バックエンドなし）
+## すぐ試す（Chrome 139以降・バックエンドなし）
 
 1. `chrome://extensions` を開き、開発者モードをオンにする
 2. 「パッケージ化されていない拡張機能を読み込む」で `extension/` を選ぶ

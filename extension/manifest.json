@@ -3,7 +3,7 @@
   "name": "LiveCaption",
   "version": "0.1.0",
   "description": "Readable captions and translation for tab audio, on-device or with a local backend.",
-  "minimum_chrome_version": "139",
+  "minimum_chrome_version": "116",
   "permissions": ["tabCapture", "activeTab", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1:8765/*",
