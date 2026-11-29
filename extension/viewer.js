@@ -343,6 +343,37 @@ function onBackendSegment(data) {
   }
 }
 
+async function preflight() {
+  const needsBackend =
+    settings.engine === 'backend' || ['backend', 'azure'].includes(settings.provider);
+  if (!needsBackend) return true;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const response = await fetch(`${settings.backendUrl}/health`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const health = await response.json();
+    if (settings.provider === 'azure' && !health.azure) {
+      showNote(
+        'AZURE_TRANSLATOR_KEY がバックエンドに設定されていません。字幕のみ続けます。',
+      );
+      return false;
+    }
+    return true;
+  } catch (err) {
+    if (settings.engine === 'backend') {
+      throw new Error(
+        'バックエンドに接続できません。READMEの手順で `make backend` を起動してください。',
+      );
+    }
+    showNote(`バックエンドに接続できないため、翻訳なしで続けます: ${err.message}`);
+    return false;
+  }
+}
+
 async function onStartClick() {
   if (state.running) return;
   readSettingsFromUi();
@@ -379,10 +410,15 @@ async function onStartClick() {
       if (installPromise) await ensureLanguagePack(installPromise);
     }
 
+    const backendOk = await preflight();
     await openTabAudio();
-    state.translator = browserTranslation
-      ? await browserTranslation
-      : await createTranslator();
+    if (browserTranslation) {
+      state.translator = await browserTranslation;
+    } else if (!backendOk && ['backend', 'azure'].includes(settings.provider)) {
+      state.translator = null;
+    } else {
+      state.translator = await createTranslator();
+    }
     state.running = true;
     if (!state.startedAt) state.startedAt = new Date();
     state.restarts = [];

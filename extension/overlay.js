@@ -7,6 +7,7 @@
   }
 
   const HIDE_AFTER_MS = 8000;
+  const POSITION_KEY = 'livecaption.position';
   const host = document.createElement('lc-caption-overlay');
   const style = (name, value) => host.style.setProperty(name, value, 'important');
 
@@ -23,6 +24,33 @@
     style('pointer-events', 'none');
   }
   resetPosition();
+
+  function savePosition() {
+    try {
+      localStorage.setItem(
+        POSITION_KEY,
+        JSON.stringify({ left: host.style.left, top: host.style.top }),
+      );
+    } catch {
+      // storage can be disabled by the page
+    }
+  }
+
+  function restorePosition() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null');
+      if (saved && saved.left && saved.top) {
+        style('left', saved.left);
+        style('top', saved.top);
+        style('bottom', 'auto');
+        style('transform', 'none');
+      }
+    } catch {
+      // ignore a malformed stored value
+    }
+  }
+
+  restorePosition();
 
   const root = host.attachShadow({ mode: 'closed' });
   const sheet = document.createElement('style');
@@ -120,11 +148,20 @@
     style('transform', 'none');
   });
   const endDrag = () => {
+    if (!drag) return;
     drag = null;
+    savePosition();
   };
   box.addEventListener('pointerup', endDrag);
   box.addEventListener('pointercancel', endDrag);
-  box.addEventListener('dblclick', resetPosition);
+  box.addEventListener('dblclick', () => {
+    resetPosition();
+    try {
+      localStorage.removeItem(POSITION_KEY);
+    } catch {
+      // ignore
+    }
+  });
 
   function remove() {
     clearTimeout(hideTimer);
