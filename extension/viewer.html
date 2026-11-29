@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>LiveCaption</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="startBtn" class="primary">開始</button>
+    <button id="stopBtn" disabled>停止</button>
+
+    <label>認識
+      <select id="engine" title="ブラウザ内蔵のSODAか、ローカルバックエンド">
+        <option value="browser">ブラウザ（端末内）</option>
+        <option value="backend">バックエンド（Whisper）</option>
+      </select>
+    </label>
+    <label>言語
+      <select id="lang">
+        <option value="ja-JP">日本語</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="ko-KR">한국어</option>
+        <option value="zh-CN">中文（简体）</option>
+        <option value="zh-TW">中文（繁體）</option>
+        <option value="es-ES">Español</option>
+        <option value="fr-FR">Français</option>
+        <option value="de-DE">Deutsch</option>
+      </select>
+    </label>
+
+    <label>翻訳
+      <select id="provider">
+        <option value="browser">ブラウザ</option>
+        <option value="backend">Ollama</option>
+        <option value="none">なし</option>
+      </select>
+    </label>
+    <label>翻訳先
+      <select id="target">
+        <option value="none">翻訳なし</option>
+        <option value="ja">日本語</option>
+        <option value="en">English</option>
+        <option value="zh-Hant">繁體中文</option>
+        <option value="zh-Hans">简体中文</option>
+        <option value="ko">한국어</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="bilingual"> 二言語</label>
+
+    <span class="spacer"></span>
+    <label><input type="checkbox" id="overlayToggle"> 動画の上</label>
+    <label title="オフにすると音声がクラウドに送られることがあります"><input type="checkbox" id="onDevice"> 端末内のみ</label>
+  </header>
+
+  <details class="settings">
+    <summary>表示と認識の設定</summary>
+    <div class="grid">
+      <label>字幕の文字サイズ <input type="range" id="fontSize" min="16" max="72" step="2"></label>
+      <label>動画上の文字サイズ <input type="range" id="overlaySize" min="14" max="64" step="2"></label>
+      <label>動画上の行数
+        <select id="overlayLines">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+      </label>
+      <label>背景の濃さ <input type="range" id="overlayBg" min="0.2" max="1" step="0.02"></label>
+      <label><input type="checkbox" id="punctuation"> 句読点を付ける</label>
+      <label>バックエンド
+        <input type="url" id="backendUrl" placeholder="http://127.0.0.1:8765" spellcheck="false">
+      </label>
+      <label class="wide">用語リスト（人名・固有名詞。1行に1つ。対応Chromeのみ）
+        <textarea id="phrases" rows="3" placeholder="例: 配信者の名前&#10;Snowflake"></textarea>
+      </label>
+    </div>
+  </details>
+
+  <div class="statusline">
+    <span id="status" class="status">タブでアイコンを押してこの画面を開き、「開始」を押します。</span>
+    <span id="targetLabel" class="target"></span>
+  </div>
+  <div id="note" class="note" hidden></div>
+
+  <main id="captions" class="captions">
+    <ol id="history"></ol>
+    <div id="interim" class="interim" aria-live="polite"></div>
+  </main>
+
+  <footer class="actions">
+    <button id="saveTxt">TXT</button>
+    <button id="saveSrt">SRT</button>
+    <button id="saveMd">Markdown</button>
+    <button id="copyBtn">コピー</button>
+    <button id="clearBtn">クリア</button>
+    <button id="restoreBtn" hidden>前回分を読み込む</button>
+    <span class="spacer"></span>
+    <span id="count" class="count"></span>
+  </footer>
+
+  <script src="format.js"></script>
+  <script src="settings.js"></script>
+  <script src="translate.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>

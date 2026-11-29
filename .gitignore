@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+extension/dist/
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+.env
+models/
+site/

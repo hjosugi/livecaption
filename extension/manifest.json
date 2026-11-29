@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "LiveCaption",
+  "version": "0.1.0",
+  "description": "Readable captions and translation for tab audio, on-device or with a local backend.",
+  "minimum_chrome_version": "139",
+  "permissions": ["tabCapture", "activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*",
+    "ws://127.0.0.1:8765/*",
+    "ws://localhost:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "LiveCaptionを開始"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["pcm-worklet.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

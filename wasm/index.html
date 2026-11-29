@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiveCaption WASM demo</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      max-width: 52rem;
+      margin: 3rem auto;
+      padding: 0 1.2rem;
+      font: 1rem/1.7 system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+    h1 { font-size: 1.5rem; }
+    .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1rem 0; }
+    button, select { font: inherit; padding: .35rem .8rem; }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #111;
+      color: #eee;
+      padding: 1rem;
+      min-height: 6rem;
+    }
+    .note { color: #666; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>LiveCaption WASM demo</h1>
+  <p>Transformers.js で Whisper tiny をブラウザ内実行する実験です。初回はモデルをダウンロードします。拡張機能には組み込んでいません。</p>
+  <div class="row">
+    <input id="file" type="file" accept="audio/*">
+    <label>翻訳先
+      <select id="target">
+        <option value="none">なし</option>
+        <option value="ja" selected>日本語</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <button id="run" disabled>文字起こし</button>
+  </div>
+  <p class="note">翻訳は Chrome 138 以降の Translator API が使える場合だけ動きます。原文は英語として扱います。</p>
+  <pre id="out">音声ファイルを選んでください。</pre>
+
+  <script type="module">
+    import { pipeline, env } from "https://esm.sh/@huggingface/transformers@3";
+
+    env.allowLocalModels = false;
+
+    const fileInput = document.getElementById("file");
+    const target = document.getElementById("target");
+    const run = document.getElementById("run");
+    const out = document.getElementById("out");
+    let transcriber = null;
+
+    fileInput.addEventListener("change", () => {
+      run.disabled = fileInput.files.length === 0;
+    });
+
+    run.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      run.disabled = true;
+      out.textContent = "モデルを読み込んでいます...";
+      try {
+        if (!transcriber) {
+          transcriber = await pipeline(
+            "automatic-speech-recognition",
+            "onnx-community/whisper-tiny",
+            { dtype: "q8" },
+          );
+        }
+        out.textContent = "認識しています...";
+        const url = URL.createObjectURL(file);
+        const result = await transcriber(url, { chunk_length_s: 30, stride_length_s: 5 });
+        URL.revokeObjectURL(url);
+        const text = (result.text || "").trim();
+        if (!text) {
+          out.textContent = "(no text)";
+          return;
+        }
+        let translated = "";
+        if (target.value !== "none" && typeof Translator !== "undefined") {
+          try {
+            const availability = await Translator.availability({
+              sourceLanguage: "en",
+              targetLanguage: target.value,
+            });
+            if (availability !== "unavailable") {
+              const translator = await Translator.create({
+                sourceLanguage: "en",
+                targetLanguage: target.value,
+              });
+              translated = await translator.translate(text);
+              translator.destroy?.();
+            }
+          } catch (err) {
+            translated = `(翻訳できませんでした: ${err.message})`;
+          }
+        }
+        out.textContent = translated ? `${text}\n\n${translated}` : text;
+      } catch (err) {
+        out.textContent = `エラー: ${err.message}`;
+      } finally {
+        run.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
