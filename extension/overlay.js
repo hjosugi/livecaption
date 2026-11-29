@@ -89,7 +89,11 @@
         original.textContent = String(line.text || '');
         const translation = document.createElement('span');
         translation.className = 'translation';
-        translation.textContent = String(line.translation || '');
+        translation.textContent = String(
+          message.bilingual
+            ? line.translation || ''
+            : line.translation || line.text || '',
+        );
         row.append(original, translation);
         return row;
       }),
